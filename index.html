@@ -57,6 +57,8 @@
   const API = 'https://script.google.com/macros/s/AKfycbwOw9IbaA0w0SG11Ibc-8dZAv3ywgyVcL7TqXNmIBiOCmdkMytT8XkTLqA-AY8F8Sjn_A/exec';
 
   const t = new URLSearchParams(location.search).get('t');
+  // 주소창에는 기본 주소만 남기기 (링크 값은 화면 안에서만 사용)
+  if (t && history.replaceState) history.replaceState(null, '', location.pathname);
   const $ = (id) => document.getElementById(id);
 
   function show(id) {
