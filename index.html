@@ -39,7 +39,7 @@
 
   <section id="ready" hidden>
     <p class="hello" id="hello">안녕하세요 :)</p>
-    <h1>교육장에 도착하셨나요?</h1>
+    <h1 id="ask">교육장에 도착하셨나요?</h1>
     <button id="go">도착 체크인</button>
     <p class="sub" style="margin-top:14px">위치 권한을 허용해 주세요</p>
   </section>
@@ -60,6 +60,15 @@
   // 주소창에는 기본 주소만 남기기 (링크 값은 화면 안에서만 사용)
   if (t && history.replaceState) history.replaceState(null, '', location.pathname);
   const $ = (id) => document.getElementById(id);
+
+  // 출근(in) / 퇴근(out) 문구
+  const TEXT = {
+    in:  { ask: '교육장에 도착하셨나요?', button: '도착 체크인', done: '체크인 완료', already: '이미 체크인했어요',
+           far: '아직 교육장에서 멀어요', farSub: '교육장에 도착하면 다시 눌러주세요 :)' },
+    out: { ask: '퇴근하시나요?', button: '퇴근 체크인', done: '퇴근 체크인 완료', already: '이미 퇴근 체크인했어요',
+           far: '교육장 밖이에요', farSub: '교육장 근처에서 다시 눌러주세요 :)' },
+  };
+  let TX = TEXT.in;
 
   function show(id) {
     ['loading', 'ready', 'result'].forEach((s) => { $(s).hidden = s !== id; });
@@ -125,16 +134,16 @@
         acc: pos.coords.accuracy,
       });
       if (r.inside) {
-        result('ok', r.already ? '이미 체크인했어요' : '체크인 완료', r.label + ' · ' + r.time, false);
+        result('ok', r.already ? TX.already : TX.done, r.label + ' · ' + r.time, false);
       } else {
-        result('warn', '아직 교육장에서 멀어요',
-          '가장 가까운 곳: ' + r.label + ' ' + fmt(r.distance) + '\n교육장에 도착하면 다시 눌러주세요 :)', true);
+        result('warn', TX.far,
+          '가장 가까운 곳: ' + r.label + ' ' + fmt(r.distance) + '\n' + TX.farSub, true);
       }
     } catch (e) {
       result('warn', '체크인하지 못했어요', e.message, true);
     } finally {
       $('go').disabled = false;
-      $('go').textContent = '도착 체크인';
+      $('go').textContent = TX.button;
     }
   }
 
@@ -142,9 +151,12 @@
   $('retry').addEventListener('click', () => show('ready'));
 
   (async () => {
-    if (!t) return result('warn', '링크가 올바르지 않아요', '슬랙에서 [도착 체크인] 버튼을 다시 눌러주세요 :)', false);
+    if (!t) return result('warn', '링크가 올바르지 않아요', '슬랙에서 체크인 버튼을 다시 눌러주세요 :)', false);
     try {
       const me = await call({ action: 'whoami' });
+      TX = TEXT[me.kind] || TEXT.in;
+      $('ask').textContent = TX.ask;
+      $('go').textContent = TX.button;
       $('hello').textContent = (me.name ? me.name + ' 코치님, ' : '') + '안녕하세요 :)';
       show('ready');
     } catch (e) {
